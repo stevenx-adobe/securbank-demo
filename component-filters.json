@@ -16,7 +16,15 @@
       "cards",
       "columns",
       "credit-cards",
+      "accordion",
+      "quote",
       "fragment"
+    ]
+  },
+  {
+    "id": "accordion",
+    "components": [
+      "accordion-item"
     ]
   },
   {
