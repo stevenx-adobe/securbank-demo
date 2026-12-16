@@ -9,15 +9,50 @@
 }
 
 .credit-cards .credit-cards-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 24px;
+  overflow: hidden;
   border: 1px solid #dadada;
   border-radius: 8px;
   background-color: var(--background-color);
+  transition: box-shadow 0.2s, transform 0.2s;
 }
 
-.credit-cards .credit-cards-card h3 {
+/* the whole tile is clickable, so it reacts as one */
+.credit-cards .credit-cards-linked:hover,
+.credit-cards .credit-cards-linked:focus-within {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+  transform: translateY(-2px);
+}
+
+.credit-cards .credit-cards-image {
+  line-height: 0;
+  background-color: var(--light-color);
+}
+
+.credit-cards .credit-cards-image img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.credit-cards .credit-cards-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 24px;
+}
+
+/* stretch the link over the tile; the button itself stays visible */
+.credit-cards .credit-cards-linked .button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.credit-cards .credit-cards-body h3 {
   margin: 0 0 8px;
 }
 
@@ -25,7 +60,7 @@
   margin: 0 0 16px;
 }
 
-.credit-cards .credit-cards-card dl {
+.credit-cards .credit-cards-body dl {
   margin: 0 0 16px;
 }
 
@@ -49,7 +84,7 @@
 }
 
 /* push the link to the bottom so links line up across cards of different height */
-.credit-cards .credit-cards-card .button-container {
+.credit-cards .credit-cards-body .button-container {
   margin: auto 0 0;
 }
 

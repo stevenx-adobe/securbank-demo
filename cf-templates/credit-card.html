@@ -10,6 +10,9 @@
       <div>
         <h1>{{properties.elements.productName.value}}</h1>
         <p>{{properties.elements.summary.value}}</p>
+        {{#properties.elements.image.value}}
+        <p><img src="https://publish-p247510-e2429245.adobeaemcloud.com{{properties.elements.image.value}}" alt="{{properties.elements.productName.value}} card" width="1200" height="750"></p>
+        {{/properties.elements.image.value}}
         <ul>
           <li>Annual fee: AUD {{properties.elements.annualFee.value}}</li>
           <li>Bonus points: {{properties.elements.bonusPoints.value}}</li>

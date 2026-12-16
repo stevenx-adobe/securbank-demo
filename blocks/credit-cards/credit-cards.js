@@ -1,7 +1,8 @@
 /*
  * Credit Cards block
  *
- * Renders the list of SecurBank credit cards. The data is not authored on the
+ * Renders an overview of the SecurBank credit cards, one tile per card, each
+ * linking to its detail page. The data is not authored on the
  * page: it is read at runtime from an AEM Publish GraphQL persisted query, so
  * the same Content Fragments can be reused by other channels.
  *
@@ -11,7 +12,8 @@
 // Persisted query on AEM Publish (anonymous GET). Environment specific: update
 // the host when pointing the site at a different AEM environment. The publish
 // dispatcher only sends CORS headers to this site's aem.page / aem.live origins.
-const ENDPOINT = 'https://publish-p247510-e2429245.adobeaemcloud.com/graphql/execute.json/securbank-demo/credit-cards';
+const PUBLISH_ORIGIN = 'https://publish-p247510-e2429245.adobeaemcloud.com';
+const ENDPOINT = `${PUBLISH_ORIGIN}/graphql/execute.json/securbank-demo/credit-cards`;
 
 // Detail pages are generated from the same Content Fragments by the
 // Content Fragment overlay (json2html) and published under this path.
@@ -108,14 +110,53 @@ function createDetail(label, value) {
 }
 
 /**
- * Creates the list item for one credit card.
+ * Returns the URL of the card image, or null when there is none.
+ * The image is a DAM asset referenced by the Content Fragment, so the same
+ * asset can be reused by other pages and channels. Only https URLs on the
+ * AEM Publish host are accepted.
+ * @param {object} item A credit card item from the GraphQL response
+ * @returns {string|null} The image URL
+ */
+function getImageUrl(item) {
+  // _publishUrl is the field name defined by the AEM GraphQL API.
+  // eslint-disable-next-line no-underscore-dangle
+  const value = item.image?._publishUrl;
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    return url.origin === PUBLISH_ORIGIN ? url.href : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Creates the list item for one credit card: image, name, summary, the key
+ * numbers and a link to the detail page. The link is stretched over the whole
+ * card with CSS, so the card can be clicked anywhere.
  * @param {object} item A credit card item from the GraphQL response
  * @returns {HTMLElement} The card element
  */
 function createCard(item) {
   const card = createElement('li', 'credit-cards-card');
-  card.append(createElement('h3', null, item.productName || 'Credit card'));
-  if (item.summary) card.append(createElement('p', 'credit-cards-summary', item.summary));
+
+  const imageUrl = getImageUrl(item);
+  if (imageUrl) {
+    const image = createElement('img');
+    image.src = imageUrl;
+    // Decorative: the product name is in the heading right below.
+    image.alt = '';
+    image.loading = 'lazy';
+    image.width = 1200;
+    image.height = 750;
+    const media = createElement('div', 'credit-cards-image');
+    media.append(image);
+    card.append(media);
+  }
+
+  const body = createElement('div', 'credit-cards-body');
+  body.append(createElement('h3', null, item.productName || 'Credit card'));
+  if (item.summary) body.append(createElement('p', 'credit-cards-summary', item.summary));
 
   // Missing or non-numeric values are left out rather than shown as "NaN".
   const details = createElement('dl');
@@ -125,17 +166,19 @@ function createCard(item) {
   if (isNumber(item.bonusPoints)) {
     details.append(createDetail('Bonus points', pointsFormat.format(item.bonusPoints)));
   }
-  if (details.children.length > 0) card.append(details);
+  if (details.children.length > 0) body.append(details);
 
   // Link to the detail page only when the slug is safe to put in a URL.
   if (typeof item.slug === 'string' && SLUG_PATTERN.test(item.slug)) {
-    const link = createElement('a', 'button', 'View details');
+    const link = createElement('a', 'button primary', 'View details');
     link.href = `${DETAIL_PATH}${item.slug}`;
     link.setAttribute('aria-label', `View details for ${item.productName || item.slug}`);
     const container = createElement('p', 'button-container');
     container.append(link);
-    card.append(container);
+    body.append(container);
+    card.classList.add('credit-cards-linked');
   }
+  card.append(body);
   return card;
 }
 
