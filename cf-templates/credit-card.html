@@ -8,12 +8,15 @@
     <header></header>
     <main>
       <div>
+        {{#properties.elements.image.value}}
+        <div class="card-image">
+          <div>
+            <div><a href="https://publish-p247510-e2429245.adobeaemcloud.com{{properties.elements.image.value}}/_jcr_content/renditions/cq5dam.web.1280.1280.jpeg">{{properties.elements.productName.value}} card</a></div>
+          </div>
+        </div>
+        {{/properties.elements.image.value}}
         <h1>{{properties.elements.productName.value}}</h1>
         <p>{{properties.elements.summary.value}}</p>
-        <p><img src="https://publish-p247510-e2429245.adobeaemcloud.com{{{properties.elements.image.value}}}/_jcr_content/renditions/cq5dam.web.1280.1280.jpeg" alt="A triple rendition"></p>
-        <p><img src="https://publish-p247510-e2429245.adobeaemcloud.com{{{properties.elements.image.value}}}" alt="B triple original"></p>
-        <p><img src="https://publish-p247510-e2429245.adobeaemcloud.com{{properties.elements.image.value}}" alt="C double original"></p>
-        <p><img src="https://publish-p247510-e2429245.adobeaemcloud.com/content/dam/securbank-demo/securbank-card-gold.png" alt="D static original"></p>
         <ul>
           <li>Annual fee: AUD {{properties.elements.annualFee.value}}</li>
           <li>Bonus points: {{properties.elements.bonusPoints.value}}</li>

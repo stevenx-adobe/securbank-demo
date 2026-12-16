@@ -1,0 +1,11 @@
+.card-image {
+  max-width: 600px;
+  margin: 24px 0;
+  line-height: 0;
+}
+
+.card-image img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
