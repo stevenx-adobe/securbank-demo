@@ -10,8 +10,9 @@
  */
 
 // Persisted query on AEM Publish (anonymous GET). Environment specific: update
-// the host when pointing the site at a different AEM environment. The publish
-// dispatcher only sends CORS headers to this site's aem.page / aem.live origins.
+// the host when pointing the site at a different AEM environment. AEM Publish
+// only sends CORS headers to this site's aem.page / aem.live origins and to the
+// author origin (so the block also works inside Universal Editor).
 const PUBLISH_ORIGIN = 'https://publish-p247510-e2429245.adobeaemcloud.com';
 const ENDPOINT = `${PUBLISH_ORIGIN}/graphql/execute.json/securbank-demo/credit-cards`;
 
@@ -28,6 +29,10 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // Give up on the request after this long and show the error message instead.
 const TIMEOUT_MS = 10000;
+
+// A failed request is tried once more after this pause before the error
+// message is shown, so a brief network or CDN hiccup does not break the page.
+const RETRY_DELAY_MS = 800;
 
 // Amounts and points are formatted for Australian English. GraphQL returns
 // the numbers as floats (299.0), so fraction digits are dropped.
@@ -77,16 +82,17 @@ function showMessage(block, text, isError = false) {
 }
 
 /**
- * Loads the credit cards from the persisted query.
+ * Sends one request to the persisted query.
  * Throws on network failure, timeout, a non-2xx status, GraphQL errors
  * (which are returned with HTTP 200) or an unexpected response shape.
+ * @param {RequestCache} cache Browser cache mode for the request
  * @returns {Promise<object[]>} The list of credit card items
  */
-async function fetchCards() {
+async function requestCards(cache) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(ENDPOINT, { signal: controller.signal });
+    const response = await fetch(ENDPOINT, { signal: controller.signal, cache });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const json = await response.json();
     if (Array.isArray(json.errors) && json.errors.length > 0) {
@@ -97,6 +103,22 @@ async function fetchCards() {
     return items;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/**
+ * Loads the credit cards, retrying once if the first request fails.
+ * The retry skips the browser cache so a bad cached response is not reused.
+ * @returns {Promise<object[]>} The list of credit card items
+ */
+async function fetchCards() {
+  try {
+    return await requestCards('default');
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.warn('credit-cards: first request failed, retrying once', error);
+    await new Promise((resolve) => { setTimeout(resolve, RETRY_DELAY_MS); });
+    return requestCards('reload');
   }
 }
 
