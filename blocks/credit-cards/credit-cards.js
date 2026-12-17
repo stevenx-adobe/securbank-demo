@@ -7,7 +7,21 @@
  * the same Content Fragments can be reused by other channels.
  *
  * The block has no authorable fields. Authors only place it in a section.
+ * Labels and messages come from the Placeholders spreadsheet in AEM Sites;
+ * the English texts below are the fallback when a key is missing.
  */
+
+import fetchPlaceholders from '../../scripts/placeholders.js';
+
+// Built-in texts, used when the Placeholders sheet has no value for a key.
+const DEFAULT_TEXTS = {
+  annualFee: 'Annual fee',
+  bonusPoints: 'Bonus points',
+  viewDetails: 'View details',
+  loadingCards: 'Loading credit cards…',
+  noCards: 'No credit cards are available right now.',
+  loadError: 'We could not load credit cards. Please try again later.',
+};
 
 // Persisted query on AEM Publish (anonymous GET). Environment specific: update
 // the host when pointing the site at a different AEM environment. AEM Publish
@@ -163,9 +177,10 @@ function getImageUrl(item) {
  * numbers and a link to the detail page. The link is stretched over the whole
  * card with CSS, so the card can be clicked anywhere.
  * @param {object} item A credit card item from the GraphQL response
+ * @param {object} texts Labels for the card
  * @returns {HTMLElement} The card element
  */
-function createCard(item) {
+function createCard(item, texts) {
   const card = createElement('li', 'credit-cards-card');
 
   const imageUrl = getImageUrl(item);
@@ -189,18 +204,18 @@ function createCard(item) {
   // Missing or non-numeric values are left out rather than shown as "NaN".
   const details = createElement('dl');
   if (isNumber(item.annualFee)) {
-    details.append(createDetail('Annual fee', feeFormat.format(item.annualFee)));
+    details.append(createDetail(texts.annualFee, feeFormat.format(item.annualFee)));
   }
   if (isNumber(item.bonusPoints)) {
-    details.append(createDetail('Bonus points', pointsFormat.format(item.bonusPoints)));
+    details.append(createDetail(texts.bonusPoints, pointsFormat.format(item.bonusPoints)));
   }
   if (details.children.length > 0) body.append(details);
 
   // Link to the detail page only when the slug is safe to put in a URL.
   if (typeof item.slug === 'string' && SLUG_PATTERN.test(item.slug)) {
-    const link = createElement('a', 'button primary', 'View details');
+    const link = createElement('a', 'button primary', texts.viewDetails);
     link.href = `${DETAIL_PATH}${item.slug}`;
-    link.setAttribute('aria-label', `View details for ${item.productName || item.slug}`);
+    link.setAttribute('aria-label', `${texts.viewDetails}: ${item.productName || item.slug}`);
     const container = createElement('p', 'button-container');
     container.append(link);
     body.append(container);
@@ -217,22 +232,28 @@ function createCard(item) {
 export default async function decorate(block) {
   // Loading state, shown until the request settles.
   block.setAttribute('aria-busy', 'true');
-  showMessage(block, 'Loading credit cards…');
+  showMessage(block, DEFAULT_TEXTS.loadingCards);
+
+  // Start both requests together; the texts never fail (see placeholders.js).
+  const textsRequest = fetchPlaceholders();
+  let texts = DEFAULT_TEXTS;
 
   try {
-    const items = await fetchCards();
+    const cardsRequest = fetchCards();
+    texts = { ...DEFAULT_TEXTS, ...await textsRequest };
+    const items = await cardsRequest;
     if (items.length === 0) {
-      showMessage(block, 'No credit cards are available right now.');
+      showMessage(block, texts.noCards);
     } else {
       const list = createElement('ul', 'credit-cards-list');
-      list.append(...items.map(createCard));
+      list.append(...items.map((item) => createCard(item, texts)));
       block.replaceChildren(list);
     }
   } catch (error) {
     // Keep the technical reason in the console; visitors get a plain message.
     // eslint-disable-next-line no-console
     console.error('credit-cards: failed to load', error);
-    showMessage(block, 'We could not load credit cards. Please try again later.', true);
+    showMessage(block, texts.loadError, true);
   } finally {
     block.removeAttribute('aria-busy');
   }
